@@ -1,0 +1,57 @@
+<!-- Barra móvil (responsive toggle) -->
+<div class="title-bar" data-responsive-toggle="menu-principal" data-hide-for="medium">
+    <button class="menu-icon" type="button" data-toggle="menu-principal"></button>
+    <div class="title-bar-title">Procesos Técnicos</div>
+</div>
+
+<!-- Barra principal Foundation 6 -->
+<div class="top-bar" id="menu-principal">
+    <div class="top-bar-left">
+        <ul class="dropdown menu" data-dropdown-menu>
+            <li class="menu-text"><i class="fi-book"></i> Procesos Técnicos</li>
+            <li><a href="{% url 'inicio' %}"><i class="fi-home"></i> Inicio</a></li>
+
+            <li class="has-submenu">
+                <a href="#">Adquisiciones</a>
+                <ul class="submenu menu vertical" data-submenu>
+                    <li><a href="{% url 'adquisiciones:crear' %}">Ingreso de material bibliográfico</a></li>
+                    <li><a href="{% url 'adquisiciones:crear_tesis' %}">Tesis</a></li>
+                    <li><a href="{% url 'adquisiciones:lista' %}">Listado de ingresos</a></li>
+                </ul>
+            </li>
+
+            <li><a href="#"><i class="fi-bookmark"></i>Catálogo</a></li>
+
+
+            <li class="has-submenu">
+                <a href="#"><i class="fi-pricetag-multiple"></i>Procesos</a>
+                <ul class="submenu menu vertical" data-submenu>
+                    <li><a href="{% url 'procesos:lista_clasificacion' %}?grupo=libros">Clasificación - Libros y otros</a></li>
+                    <li><a href="{% url 'procesos:lista_clasificacion' %}?grupo=tesis">Clasificación - Tesis</a></li>
+                    <li><a href="{% url 'procesos:lista_clasificacion' %}">Clasificación - Todos</a></li>
+                    <li><a href="{% url 'procesos:lista_catalogacion' %}">Catalogación</a></li>
+                    <li><a href="{% url 'procesos:lista_etiquetas' %}">Etiqueta</a></li>
+                </ul>
+            </li>
+
+
+            
+            <li><a href="#"><i class="fi-check"></i>Salida</a></li>
+            <li><a href="#"><i class="fi-list-bullet"></i>Inventario</a></li>
+        </ul>
+    </div>
+    <div class="top-bar-right">
+        <ul class="menu">
+            {% if user.is_authenticated %}
+                <li class="menu-text" style="font-size: 0.9rem; font-weight: 400;">
+                    <i class="fi-torso"></i> {{ user.get_full_name|default:user.username }}
+                </li>
+                <li>
+                    <a href="/admin/" class="button small secondary" style="margin: 0.25rem 0.5rem;">
+                        <i class="fi-widget"></i> Admin
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </div>
+</div>

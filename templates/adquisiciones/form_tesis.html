@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - Procesos Técnicos{% endblock %}
+
+{% block content %}
+<div class="grid-x grid-padding-x align-center">
+    <div class="cell medium-10 large-9">
+        <div class="callout-panel">
+            <!-- Encabezado -->
+            <div class="grid-x align-middle" style="margin-bottom: 1rem;">
+                <div class="cell auto">
+                    <h4 style="margin: 0;">{{ titulo }}</h4>
+                </div>
+                <div class="cell shrink">
+                    <a href="{% url 'adquisiciones:lista' %}" class="button secondary small hollow" style="margin: 0;">
+                        &larr; Volver al listado
+                    </a>
+                </div>
+            </div>
+
+            {% if form.errors %}
+                <div class="callout alert">
+                    <strong>Por favor corrige los errores marcados abajo:</strong>
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="grid-x grid-padding-x">
+                    <!-- Registro -->
+                    <div class="cell medium-4">
+                        <label>Registro:
+                            {{ form.registro }}
+                            {% if form.registro.errors %}
+                                <span class="form-error is-visible">{{ form.registro.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <!-- Fecha de ingreso -->
+                    <div class="cell medium-4">
+                        <label>Fecha de ingreso:
+                            {{ form.fecha_ingreso }}
+                            {% if form.fecha_ingreso.errors %}
+                                <span class="form-error is-visible">{{ form.fecha_ingreso.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <!-- Tipo de ingreso -->
+                    <div class="cell medium-4">
+                        <label>Tipo de ingreso:
+                            {{ form.tipo_ingreso }}
+                            {% if form.tipo_ingreso.errors %}
+                                <span class="form-error is-visible">{{ form.tipo_ingreso.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <!-- Título -->
+                    <div class="cell medium-12">
+                        <label>Título:
+                            <input type="text" name="titulo" required value="{{ material.titulo|default:'' }}" placeholder="Ingrese el título completo de la tesis...">
+                        </label>
+                    </div>
+
+                    <!-- Autores (múltiples con buscador y botón +) -->
+                    <div class="cell medium-12">
+                        <label>Autor(es):</label>
+                        <div style="position: relative;">
+                            <div class="input-group" style="margin-bottom: 0.4rem;">
+                                <input type="text" id="inputBuscarAutor" placeholder="Escribe apellido o nombre para buscar..." autocomplete="off">
+                                <div class="input-group-button">
+                                    <button type="button" class="button success" data-open="modalNuevoAutor" title="Añadir nuevo autor">
+                                        <strong>+</strong>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="resultadosAutores" style="display:none; position:absolute; z-index:1005; width:100%; background:#fff; border:1px solid #cacaca; max-height:180px; overflow-y:auto; box-shadow:0 2px 6px rgba(0,0,0,0.15);"></div>
+                        </div>
+                        <div id="autoresSeleccionados" style="margin-bottom: 0.8rem;"></div>
+                    </div>
+
+                    <!-- Tipo de material -->
+                    <div class="cell medium-6">
+                        <label>Tipo de material:
+                            <select name="tipo_material" required>
+                                <option value="">-- Seleccionar --</option>
+                                {% for tm in tipos_material %}
+                                    <option value="{{ tm.id }}" {% if tm.id == tipo_material_default_id %}selected{% endif %}>
+                                        {{ tm.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Botones -->
+                <div class="grid-x grid-padding-x" style="margin-top: 1.5rem;">
+                    <div class="cell text-right">
+                        <a href="{% url 'adquisiciones:lista' %}" class="button secondary hollow">Cancelar</a>
+                        <button type="submit" class="button primary">Guardar Tesis</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal para Añadir Autor -->
+<div class="reveal" id="modalNuevoAutor" data-reveal>
+    <h4>Añadir Autor</h4>
+    <div id="errorModalAutor" class="callout alert hide"></div>
+
+    <form id="formAutorRapido">
+        {% csrf_token %}
+        <label>Tipo de Autor:
+            <select name="tipo_autor">
+                <option value="PER" selected>Personal</option>
+                <option value="INS">Institucional</option>
+            </select>
+        </label>
+
+        <label>Apellidos / Nombre Institucional:
+            <input type="text" name="apellidos" required>
+        </label>
+
+        <label>Nombres:
+            <input type="text" name="nombres" placeholder="Opcional si es Institucional">
+        </label>
+
+        <div class="text-right" style="margin-top: 1rem;">
+            <button type="button" class="button secondary hollow" data-close>Cancelar</button>
+            <button type="submit" class="button success">Guardar Autor</button>
+        </div>
+    </form>
+
+    <button class="close-button" data-close aria-label="Cerrar modal" type="button">
+        <span aria-hidden="true">&times;</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script id="autores-iniciales-data" type="application/json">
+    {% if autores_actuales_json %}{{ autores_actuales_json|safe }}{% else %}[]{% endif %}
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputRegistro = document.getElementById('id_registro');
+        if (inputRegistro && !inputRegistro.value) {
+            inputRegistro.focus();
+        }
+
+        const inputBuscarAutor = document.getElementById('inputBuscarAutor');
+        const resultadosAutores = document.getElementById('resultadosAutores');
+        const contSeleccionados = document.getElementById('autoresSeleccionados');
+        const idsAutores = new Set();
+
+        function agregarAutorSeleccionado(id, texto) {
+            const idStr = String(id);
+            if (idsAutores.has(idStr)) return;
+            idsAutores.add(idStr);
+
+            const chip = document.createElement('span');
+            chip.className = 'label primary';
+            chip.style.marginRight = '6px';
+            chip.style.marginBottom = '4px';
+            chip.style.display = 'inline-block';
+            chip.style.padding = '5px 8px';
+            chip.innerHTML = `${texto} <a href="#" style="color:#fff; font-weight:bold; margin-left:6px;">&times;</a>
+                              <input type="hidden" name="autores" value="${idStr}">`;
+
+            chip.querySelector('a').addEventListener('click', function(e) {
+                e.preventDefault();
+                idsAutores.delete(idStr);
+                chip.remove();
+            });
+
+            contSeleccionados.appendChild(chip);
+        }
+
+        // Precargar autores existentes al editar (sin etiquetas de Django en JS)
+        const dataTag = document.getElementById('autores-iniciales-data');
+        if (dataTag) {
+            const autoresIniciales = JSON.parse(dataTag.textContent);
+            autoresIniciales.forEach(a => agregarAutorSeleccionado(a.id, a.texto));
+        }
+
+        if (inputBuscarAutor) {
+            inputBuscarAutor.addEventListener('input', function() {
+                const q = this.value.trim();
+                if (q.length < 1) {
+                    resultadosAutores.style.display = 'none';
+                    return;
+                }
+
+                fetch(`{% url 'catalogo:buscar_autores' %}?q=${encodeURIComponent(q)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        resultadosAutores.innerHTML = '';
+                        if (data.resultados.length === 0) {
+                            resultadosAutores.innerHTML = '<div style="padding:8px; color:#666;">Sin resultados. Usa el botón verde <strong>+</strong> para agregarlo.</div>';
+                        } else {
+                            data.resultados.forEach(item => {
+                                const div = document.createElement('div');
+                                div.textContent = item.texto;
+                                div.style.padding = '7px 10px';
+                                div.style.cursor = 'pointer';
+                                div.style.borderBottom = '1px solid #eee';
+                                div.addEventListener('mouseenter', () => div.style.background = '#e6f2ff');
+                                div.addEventListener('mouseleave', () => div.style.background = '#fff');
+                                div.addEventListener('click', () => {
+                                    agregarAutorSeleccionado(item.id, item.texto);
+                                    inputBuscarAutor.value = '';
+                                    resultadosAutores.style.display = 'none';
+                                });
+                                resultadosAutores.appendChild(div);
+                            });
+                        }
+                        resultadosAutores.style.display = 'block';
+                    });
+            });
+
+            document.addEventListener('click', function(e) {
+                if (!resultadosAutores.contains(e.target) && e.target !== inputBuscarAutor) {
+                    resultadosAutores.style.display = 'none';
+                }
+            });
+        }
+
+        const formAutorRapido = document.getElementById('formAutorRapido');
+        const errorAutor = document.getElementById('errorModalAutor');
+
+        if (formAutorRapido) {
+            formAutorRapido.addEventListener('submit', function(e) {
+                e.preventDefault();
+                errorAutor.classList.add('hide');
+
+                const formData = new FormData(formAutorRapido);
+                fetch("{% url 'catalogo:crear_autor_rapido' %}", {
+                    method: 'POST',
+                    body: formData,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.ok) {
+                        agregarAutorSeleccionado(data.id, data.texto);
+                        formAutorRapido.reset();
+                        inputBuscarAutor.value = '';
+                        resultadosAutores.style.display = 'none';
+                        $('#modalNuevoAutor').foundation('close');
+                    } else {
+                        errorAutor.textContent = data.error || 'No se pudo guardar el autor.';
+                        errorAutor.classList.remove('hide');
+                    }
+                })
+                .catch(() => {
+                    errorAutor.textContent = 'Error de conexión al guardar el autor.';
+                    errorAutor.classList.remove('hide');
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

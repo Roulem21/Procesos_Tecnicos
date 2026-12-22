@@ -1,0 +1,79 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html class="no-js" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Procesos Técnicos - Biblioteca UCSP{% endblock %}</title>
+
+    <!-- Foundation 6 CSS Local -->
+    <link rel="stylesheet" href="{% static 'css/foundation.min.css' %}">
+    <!-- Tu archivo de estilos personalizados (opcional) -->
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
+
+    <style>
+        body { background-color: #f4f6f9; color: #222; }
+        .top-bar, .top-bar ul { background-color: #1779ba; }
+        .top-bar a, .top-bar .menu-text { color: #ffffff; }
+        .top-bar a:hover { background-color: #14679e; }
+        .top-bar .menu-text { font-weight: 700; font-size: 1.05rem; }
+        .callout-panel {
+            background: #ffffff;
+            border: 1px solid #e6e6e6;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+        .scanner-input {
+            font-family: monospace;
+            font-size: 1.15rem;
+            letter-spacing: 1px;
+            height: 2.8rem;
+        }
+    </style>
+    
+    {% block extra_css %}
+    
+    {% endblock %}
+</head>
+<body>
+
+{% include 'includes/header.html' %}
+
+<div class="grid-container fluid" style="padding-top: 1.5rem; padding-bottom: 2rem;">
+    {% if messages %}
+        <div class="grid-x grid-padding-x">
+            <div class="cell">
+                {% for message in messages %}
+                    <div class="callout {% if message.tags == 'error' %}alert{% elif message.tags == 'warning' %}warning{% else %}success{% endif %}" data-closable>
+                        {{ message }}
+                        <button class="close-button" aria-label="Cerrar alerta" type="button" data-close>
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% block content %}
+    
+    {% endblock %}
+</div>
+
+<!-- Foundation 6 JS Local (en este orden exacto) -->
+<script src="{% static 'js/vendor/jquery.js' %}"></script>
+<script src="{% static 'js/vendor/what-input.js' %}"></script>
+<script src="{% static 'js/vendor/foundation.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+    $(document).foundation();
+</script>
+{% block extra_js %}
+
+{% endblock %}
+</body>
+</html>

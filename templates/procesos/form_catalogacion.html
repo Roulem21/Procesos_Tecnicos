@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - Procesos Técnicos{% endblock %}
+
+{% block content %}
+<div class="grid-x grid-padding-x align-center">
+    <div class="cell medium-10 large-9">
+        <div class="callout-panel">
+            <!-- Encabezado -->
+            <div class="grid-x align-middle" style="margin-bottom: 1rem;">
+                <div class="cell auto">
+                    <h4 style="margin: 0;">{{ titulo }}</h4>
+                </div>
+                <div class="cell shrink">
+                    <a href="{% url 'procesos:lista_catalogacion' %}" class="button secondary small hollow" style="margin: 0;">
+                        &larr; Volver a Catalogación
+                    </a>
+                </div>
+            </div>
+
+            <!-- Referencia de Recepción y Clasificación -->
+            <div class="callout secondary" style="font-size: 0.92rem;">
+                <strong>Registro:</strong> {{ recepcion.registro }} &nbsp;|&nbsp;
+                <strong>Tipo:</strong> {{ recepcion.material.tipo_material }}<br>
+                <strong>Título:</strong> {{ recepcion.material.titulo }}<br>
+                <strong>Clasificación:</strong>
+                PS: <strong>{{ proceso.ps|default:"-" }}</strong> &nbsp;|&nbsp;
+                Dewey: <strong>{{ proceso.dewey|default:"-" }}</strong> &nbsp;|&nbsp;
+                Clasifica: {{ proceso.clasifica|default:"-" }}<br>
+                <strong>Código Drive previo / calculado:</strong>
+                <span id="previewCodigoDrive" class="label primary">{{ proceso.codigo_drive|default:"Pendiente" }}</span>
+            </div>
+
+            {% if form.errors %}
+                <div class="callout alert">
+                    <strong>Por favor corrige los errores marcados abajo:</strong>
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="grid-x grid-padding-x">
+                    <div class="cell medium-4">
+                        <label>Notación Interna:
+                            {{ form.notacion_interna }}
+                            {% if form.notacion_interna.errors %}
+                                <span class="form-error is-visible">{{ form.notacion_interna.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-4">
+                        <label>Idioma:
+                            {{ form.idioma }}
+                            {% if form.idioma.errors %}
+                                <span class="form-error is-visible">{{ form.idioma.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-4">
+                        <label>Colección:
+                            {{ form.coleccion }}
+                            {% if form.coleccion.errors %}
+                                <span class="form-error is-visible">{{ form.coleccion.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-4">
+                        <label>Ubicación:
+                            {{ form.ubicacion }}
+                            {% if form.ubicacion.errors %}
+                                <span class="form-error is-visible">{{ form.ubicacion.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-4">
+                        <label>Cataloga (Personal):
+                            {{ form.cataloga }}
+                            {% if form.cataloga.errors %}
+                                <span class="form-error is-visible">{{ form.cataloga.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-4">
+                        <label>Fecha Cataloga:
+                            {{ form.fecha_cataloga }}
+                            {% if form.fecha_cataloga.errors %}
+                                <span class="form-error is-visible">{{ form.fecha_cataloga.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-6">
+                        <label>Fecha Etiqueta:
+                            {{ form.fecha_etiqueta }}
+                            {% if form.fecha_etiqueta.errors %}
+                                <span class="form-error is-visible">{{ form.fecha_etiqueta.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-6">
+                        <label>Observación Atendida:
+                            {{ form.observacion_atendida }}
+                            {% if form.observacion_atendida.errors %}
+                                <span class="form-error is-visible">{{ form.observacion_atendida.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-12">
+                        <label>Observación Proceso:
+                            {{ form.observacion_proceso }}
+                            {% if form.observacion_proceso.errors %}
+                                <span class="form-error is-visible">{{ form.observacion_proceso.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid-x grid-padding-x" style="margin-top: 1.2rem;">
+                    <div class="cell text-right">
+                        <a href="{% url 'procesos:lista_catalogacion' %}" class="button secondary hollow">Cancelar</a>
+                        <button type="submit" class="button primary">Guardar Catalogación</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputNotacion = document.getElementById('id_notacion_interna');
+        const preview = document.getElementById('previewCodigoDrive');
+        const ps = "{{ proceso.ps|default:''|escapejs }}".trim();
+        const dewey = "{{ proceso.dewey|default:''|escapejs }}".trim();
+
+        function actualizarPreview() {
+            if (!inputNotacion || !preview) return;
+            const partes = [ps, dewey, inputNotacion.value.trim()].filter(Boolean);
+            preview.textContent = partes.length ? partes.join(' ') : 'Pendiente';
+        }
+
+        if (inputNotacion) {
+            inputNotacion.focus();
+            inputNotacion.addEventListener('input', actualizarPreview);
+            actualizarPreview();
+        }
+    });
+</script>
+{% endblock %}

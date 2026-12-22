@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Adquisiciones - Procesos Técnicos
+{% endblock %}
+
+{% block content %}
+<div class="grid-x grid-padding-x">
+    <div class="cell">
+        <div class="callout-panel">
+            <!-- Encabezado -->
+            <div class="grid-x grid-padding-x align-middle" style="margin-bottom: 1rem;">
+                <div class="cell medium-6">
+                    <h4 style="margin: 0;">1. Adquisiciones (Ingresos)</h4>
+                    <p class="subheader" style="margin: 0; font-size: 0.9rem;">
+                        Listado de recepciones registradas (mostrando los últimos 100).
+                    </p>
+                </div>
+                <div class="cell medium-6 text-right">
+                    <a href="{% url 'adquisiciones:crear_tesis' %}" class="button success" style="margin: 0;">
+                        + Nueva Tesis
+                    </a>
+                    <a href="{% url 'adquisiciones:crear' %}" class="button primary" style="margin: 0;">
+                        + Nuevo Ingreso
+                    </a>
+                </div>
+            </div>
+
+            <!-- Buscador -->
+            <form method="get" style="margin-bottom: 1rem;">
+                <div class="input-group">
+                    <input
+                        class="input-group-field scanner-input"
+                        type="text"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Buscar por código de barras (Registro) o título..."
+                        autofocus
+                    >
+                    <div class="input-group-button">
+                        <button type="submit" class="button primary">Buscar</button>
+                    </div>
+                    {% if query %}
+                        <div class="input-group-button">
+                            <a href="{% url 'adquisiciones:lista' %}" class="button secondary hollow">Limpiar</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </form>
+
+            <!-- Tabla -->
+            <div class="table-scroll">
+                <table class="hover unstriped">
+                    <thead>
+                        <tr>
+                            <th>Registro</th>
+                            <th>Material / Título</th>
+                            <th>Tipo de Ingreso</th>
+                            <th>Presupuesto</th>
+                            <th>Documento</th>
+                            <th>Registrado por</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recepciones %}
+                            <tr>
+                                <td><strong>{{ r.registro }}</strong></td>
+                                <td>{{ r.material }}</td>
+                                <td>{{ r.tipo_ingreso|default:"-" }}</td>
+                                <td>{{ r.presupuesto|default:"-" }}</td>
+                                <td>{{ r.documento_ingreso|default:"-" }}</td>
+                                <td>{{ r.personal_ingreso|default:"-" }}</td>
+                                <td class="text-center">
+                                    
+                                    {% with tipo_nombre=r.material.tipo_material.nombre|lower %}
+                                        {% if 'tesis digital' in tipo_nombre or 'trabajo académico digital' in tipo_nombre or 'trabajo de investigación digital' in tipo_nombre or 'trabajo de suficiencia profesional digital' in tipo_nombre %}
+                                            <a href="{% url 'adquisiciones:editar_tesis' r.pk %}" class="button tiny secondary hollow" style="margin: 0;">
+                                                Editar
+                                            </a>
+                                        {% else %}
+                                            <a href="{% url 'adquisiciones:editar' r.pk %}" class="button tiny secondary hollow" style="margin: 0;">
+                                                Editar
+                                            </a>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7" class="text-center subheader" style="padding: 2rem;">
+                                    No se encontraron registros{% if query %} para "<strong>{{ query }}</strong>"{% endif %}.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

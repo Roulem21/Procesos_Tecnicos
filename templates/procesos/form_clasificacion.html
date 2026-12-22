@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ titulo }} - Procesos Técnicos{% endblock %}
+
+{% block content %}
+<div class="grid-x grid-padding-x align-center">
+    <div class="cell medium-10 large-8">
+        <div class="callout-panel">
+            <!-- Encabezado -->
+            <div class="grid-x align-middle" style="margin-bottom: 1rem;">
+                <div class="cell auto">
+                    <h4 style="margin: 0;">{{ titulo }}</h4>
+                </div>
+                <div class="cell shrink">
+                    <a href="{% url 'procesos:lista_clasificacion' %}" class="button secondary small hollow" style="margin: 0;">
+                        &larr; Volver a Clasificación
+                    </a>
+                </div>
+            </div>
+
+            <!-- Datos de referencia (solo lectura) -->
+            <div class="callout secondary" style="font-size: 0.92rem;">
+                <strong>Registro:</strong> {{ recepcion.registro }} &nbsp;|&nbsp;
+                <strong>Tipo:</strong> {{ recepcion.material.tipo_material }}<br>
+                <strong>Título:</strong> {{ recepcion.material.titulo }}
+                {% if proceso.codigo_drive %}
+                    <br><strong>Código Drive actual:</strong> <span class="label primary">{{ proceso.codigo_drive }}</span>
+                {% endif %}
+            </div>
+
+            {% if form.errors %}
+                <div class="callout alert">
+                    <strong>Por favor corrige los errores marcados abajo:</strong>
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                <div class="grid-x grid-padding-x">
+                    <div class="cell medium-6">
+                        <label>Fecha Clasifica:
+                            {{ form.fecha_clasifica }}
+                            {% if form.fecha_clasifica.errors %}
+                                <span class="form-error is-visible">{{ form.fecha_clasifica.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-6">
+                        <label>Clasifica (Personal):
+                            {{ form.clasifica }}
+                            {% if form.clasifica.errors %}
+                                <span class="form-error is-visible">{{ form.clasifica.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-6">
+                        <label>PS:
+                            {{ form.ps }}
+                            {% if form.ps.errors %}
+                                <span class="form-error is-visible">{{ form.ps.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+
+                    <div class="cell medium-6">
+                        <label>Dewey:
+                            {{ form.dewey }}
+                            {% if form.dewey.errors %}
+                                <span class="form-error is-visible">{{ form.dewey.errors.0 }}</span>
+                            {% endif %}
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid-x grid-padding-x" style="margin-top: 1.2rem;">
+                    <div class="cell text-right">
+                        <a href="{% url 'procesos:lista_clasificacion' %}" class="button secondary hollow">Cancelar</a>
+                        <button type="submit" class="button primary">Guardar Clasificación</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const inputPs = document.getElementById('id_ps');
+        if (inputPs) inputPs.focus();
+    });
+</script>
+{% endblock %}

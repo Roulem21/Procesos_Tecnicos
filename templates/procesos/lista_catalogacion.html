@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+
+{% block title %}Catalogación - Procesos Técnicos{% endblock %}
+
+{% block content %}
+<div class="grid-x grid-padding-x">
+    <div class="cell">
+        <div class="callout-panel">
+            <!-- Encabezado -->
+            <div class="grid-x grid-padding-x align-middle" style="margin-bottom: 1rem;">
+                <div class="cell medium-8">
+                    <h4 style="margin: 0;">2. Catalogación</h4>
+                    <p class="subheader" style="margin: 0; font-size: 0.9rem;">
+                        Subdividida en Libros y otros vs. Tesis (mostrando los últimos 100 por vista).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Subdivisión: Todos / Libros y otros / Tesis -->
+            <div class="button-group" style="margin-bottom: 1rem;">
+                <a href="?grupo=todos{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   class="button small {% if grupo == 'todos' %}primary{% else %}secondary hollow{% endif %}">
+                    Todos ({{ total_todos }})
+                </a>
+                <a href="?grupo=libros{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   class="button small {% if grupo == 'libros' %}primary{% else %}secondary hollow{% endif %}">
+                    Libros y otros ({{ total_libros }})
+                </a>
+                <a href="?grupo=tesis{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   class="button small {% if grupo == 'tesis' %}primary{% else %}secondary hollow{% endif %}">
+                    Tesis ({{ total_tesis }})
+                </a>
+            </div>
+
+            <!-- Buscador -->
+            <form method="get" style="margin-bottom: 1rem;">
+                <input type="hidden" name="grupo" value="{{ grupo }}">
+                <div class="input-group">
+                    <input
+                        class="input-group-field scanner-input"
+                        type="text"
+                        name="q"
+                        value="{{ query }}"
+                        placeholder="Escanear Registro, título o Código Drive..."
+                        autofocus
+                    >
+                    <div class="input-group-button">
+                        <button type="submit" class="button primary">Buscar</button>
+                    </div>
+                    {% if query %}
+                        <div class="input-group-button">
+                            <a href="{% url 'procesos:lista_catalogacion' %}?grupo={{ grupo }}" class="button secondary hollow">Limpiar</a>
+                        </div>
+                    {% endif %}
+                </div>
+            </form>
+
+            <!-- Tabla -->
+            <div class="table-scroll">
+                <table class="hover unstriped">
+                    <thead>
+                        <tr>
+                            <th>Registro</th>
+                            <th>Grupo</th>
+                            <th>Material / Título</th>
+                            <th>PS / Dewey</th>
+                            <th>Notación Interna</th>
+                            <th>Código Drive</th>
+                            <th>Cataloga</th>
+                            <th>Fecha Cataloga</th>
+                            <th class="text-center">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recepciones %}
+                            <tr>
+                                <td><strong>{{ r.registro }}</strong></td>
+                                <td>
+                                    {% with tipo=r.material.tipo_material.nombre|lower %}
+                                        {% if 'tesis digital' in tipo or 'trabajo académico digital' in tipo or 'trabajo de investigación digital' in tipo or 'trabajo de suficiencia profesional digital' in tipo %}
+                                            <span class="label secondary">Tesis</span>
+                                        {% else %}
+                                            <span class="label hollow">Libros y otros</span>
+                                        {% endif %}
+                                    {% endwith %}
+                                </td>
+                                <td>{{ r.material }}</td>
+                                <td>
+                                    {% if r.proceso %}
+                                        {{ r.proceso.ps|default:"-" }} / {{ r.proceso.dewey|default:"-" }}
+                                    {% else %}
+                                        <span class="label warning">Sin clasificar</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ r.proceso.notacion_interna|default:"-" }}</td>
+                                <td>
+                                    {% if r.proceso.codigo_drive %}
+                                        <span class="label primary">{{ r.proceso.codigo_drive }}</span>
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td>{{ r.proceso.cataloga|default:"-" }}</td>
+                                <td>{{ r.proceso.fecha_cataloga|date:"d-m-Y"|default:"-" }}</td>
+                                <td class="text-center">
+                                    <a href="{% url 'procesos:catalogar_material' r.pk %}" class="button tiny {% if r.proceso.cataloga %}secondary hollow{% else %}primary{% endif %}" style="margin: 0;">
+                                        {% if r.proceso.cataloga %}Editar{% else %}Catalogar{% endif %}
+                                    </a>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center subheader" style="padding: 2rem;">
+                                    No se encontraron registros{% if query %} para "<strong>{{ query }}</strong>"{% endif %}.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

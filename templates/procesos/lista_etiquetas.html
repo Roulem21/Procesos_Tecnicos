@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Etiquetas y RFID - Procesos Técnicos{% endblock %}
+
+{% block content %}
+<div class="grid-x grid-padding-x">
+    <div class="cell">
+        <div class="callout-panel">
+            <div class="grid-x align-middle" style="margin-bottom: 1rem;">
+                <div class="cell auto">
+                    <h4 style="margin: 0;">2. Procesos — Etiquetas y RFID</h4>
+                    <p class="subheader" style="margin: 0; font-size: 0.9rem;">
+                        Solo Libros y otros catalogados (excluye Tesis digitales). RFID aplica únicamente a Primer piso estantería abierta y Planta baja estantería abierta.
+                    </p>
+                </div>
+            </div>
+
+            <div class="button-group" style="margin-bottom: 1rem;">
+                <a href="?estado=pendientes{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   class="button small {% if estado == 'pendientes' %}primary{% else %}secondary hollow{% endif %}">
+                    Pendientes de etiqueta
+                </a>
+                <a href="?estado=etiquetados{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   class="button small {% if estado == 'etiquetados' %}primary{% else %}secondary hollow{% endif %}">
+                    Etiquetados
+                </a>
+                <a href="?estado=todos{% if query %}&q={{ query|urlencode }}{% endif %}"
+                   class="button small {% if estado == 'todos' %}primary{% else %}secondary hollow{% endif %}">
+                    Todos
+                </a>
+            </div>
+
+            <form method="get" style="margin-bottom: 1rem;">
+                <input type="hidden" name="estado" value="{{ estado }}">
+                <div class="input-group">
+                    <input class="input-group-field scanner-input" type="text" name="q" value="{{ query }}"
+                           placeholder="Buscar por Registro, título o Código Drive..." autofocus>
+                    <div class="input-group-button">
+                        <button type="submit" class="button primary">Buscar</button>
+                    </div>
+                </div>
+            </form>
+
+            <form method="post" action="{% url 'procesos:exportar_etiquetas_xlsx' %}">
+                {% csrf_token %}
+                <div class="grid-x align-middle" style="margin-bottom: 0.75rem;">
+                    <div class="cell auto">
+                        <label style="margin: 0;">
+                            <input type="checkbox" id="chkTodos"> Seleccionar todos
+                        </label>
+                    </div>
+                    <div class="cell shrink">
+                        <button type="submit"
+                                formaction="{% url 'procesos:exportar_etiquetas_docx' %}"
+                                class="button primary small"
+                                style="margin: 0 0.35rem 0 0;">
+                            Descargar Word (.docx)
+                        </button>
+                        <button type="submit"
+                                formaction="{% url 'procesos:exportar_etiquetas_xlsx' %}"
+                                class="button success small"
+                                style="margin: 0;">
+                            Generar Excel (Etiq-Cod + TAGS RFID)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-scroll">
+                    <table class="hover unstriped">
+                        <thead>
+                            <tr>
+                                <th class="text-center" style="width: 45px;">Sel.</th>
+                                <th>Registro</th>
+                                <th>Título</th>
+                                <th>Código Drive</th>
+                                <th>Ubicación</th>
+                                <th>RFID</th>
+                                <th>Fecha Etiqueta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in items %}
+                                <tr>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="chk-item" name="seleccionados" value="{{ item.recepcion.pk }}">
+                                    </td>
+                                    <td><strong>{{ item.recepcion.registro }}</strong></td>
+                                    <td>{{ item.recepcion.material.titulo }}</td>
+                                    <td><span class="label primary">{{ item.proceso.codigo_drive|default:"-" }}</span></td>
+                                    <td>{{ item.proceso.ubicacion|default:"-" }}</td>
+                                    <td>
+                                        {% if item.aplica_rfid %}
+                                            <span class="label success">Aplica ({{ item.codigo_ubic_rfid }})</span>
+                                        {% else %}
+                                            <span class="label secondary">No aplica</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ item.proceso.fecha_etiqueta|date:"d-m-Y"|default:"Pendiente" }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center subheader" style="padding: 2rem;">
+                                        No hay registros en este filtro.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chkTodos = document.getElementById('chkTodos');
+        if (chkTodos) {
+            chkTodos.addEventListener('change', function() {
+                document.querySelectorAll('.chk-item').forEach(cb => cb.checked = chkTodos.checked);
+            });
+        }
+    });
+</script>
+{% endblock %}
